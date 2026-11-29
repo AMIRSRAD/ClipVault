@@ -45,6 +45,11 @@ export function smartText(item: ClipboardItem): string {
   return item.text || item.ocrText || "";
 }
 
+/** True when a text clip is a ClipVault secret code (so the UI can offer to reveal it). */
+export function isSecretCode(text: string | null | undefined): boolean {
+  return (text ?? "").trimStart().startsWith("CVLT1.");
+}
+
 export function kindLabel(item: ClipboardItem): string {
   if (item.kind === "note") return "Note";
   if (item.kind === "image") return "Image";

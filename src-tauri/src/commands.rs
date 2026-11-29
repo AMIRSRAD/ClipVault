@@ -10,8 +10,10 @@ use winreg::{enums::*, RegKey};
 
 use crate::{
     clipboard, hotkey,
-    models::{AppSettings, ClipboardFilters, ClipboardItem, OcrResponse, SearchResponse},
-    ocr, AppState,
+    models::{
+        AppSettings, ClipboardFilters, ClipboardItem, ClipboardKind, OcrResponse, SearchResponse,
+    },
+    ocr, secret, AppState,
 };
 
 #[tauri::command]
@@ -238,6 +240,70 @@ pub fn capture_paused(state: State<'_, AppState>) -> Result<bool, String> {
         .lock()
         .map_err(|_| "pause lock poisoned".to_string())?;
     Ok(pause_until.is_some_and(|until| until > Utc::now()))
+}
+
+/// Places a secret form of an item's text on the clipboard: a shareable code, or a
+/// photo that hides the text, depending on the `secret_as_photo` setting. Returns
+/// "code" or "photo" so the UI can tell the user what landed on the clipboard.
+#[tauri::command]
+pub fn secret_copy(state: State<'_, AppState>, id: String) -> Result<String, String> {
+    let item = state
+        .storage
+        .get(&id)
+        .map_err(|error| error.to_string())?
+        .ok_or_else(|| "clipboard item not found".to_string())?;
+    let text = item
+        .text
+        .or(item.ocr_text)
+        .filter(|value| !value.is_empty())
+        .ok_or_else(|| "this item has no text to turn into a secret".to_string())?;
+
+    let as_photo = state
+        .storage
+        .settings()
+        .map_err(|error| error.to_string())?
+        .secret_as_photo;
+
+    if as_photo {
+        let png = secret::encode_photo(&text).map_err(|error| error.to_string())?;
+        clipboard::set_clipboard_image_png(&png).map_err(|error| error.to_string())?;
+        Ok("photo".to_string())
+    } else {
+        let code = secret::encode_text(&text).map_err(|error| error.to_string())?;
+        clipboard::set_clipboard_text(&code).map_err(|error| error.to_string())?;
+        Ok("code".to_string())
+    }
+}
+
+/// Turns a secret clip back into its original text. Works on a `CVLT1.…` text code
+/// or on a photo that hides text. Returns `None` if the item isn't a ClipVault secret.
+#[tauri::command]
+pub fn secret_reveal(state: State<'_, AppState>, id: String) -> Result<Option<String>, String> {
+    let item = state
+        .storage
+        .get(&id)
+        .map_err(|error| error.to_string())?
+        .ok_or_else(|| "clipboard item not found".to_string())?;
+
+    if let Some(text) = &item.text {
+        if secret::is_secret_text(text) {
+            return Ok(secret::decode_text(text).ok());
+        }
+    }
+
+    if item.kind == ClipboardKind::Image {
+        if let Some(png) = state
+            .storage
+            .image_blob(&id)
+            .map_err(|error| error.to_string())?
+        {
+            if let Ok(text) = secret::decode_photo(&png) {
+                return Ok(Some(text));
+            }
+        }
+    }
+
+    Ok(None)
 }
 
 #[tauri::command]

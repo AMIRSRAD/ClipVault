@@ -50,6 +50,7 @@ Text clips and notes can be selected in the popup (hover checkbox, click or `Spa
 - `src-tauri/src/privacy.rs` normalizes content, hashes entries, and suppresses likely sensitive values.
 - `src-tauri/src/ocr.rs` provides on-demand Windows OCR.
 - `src-tauri/src/crypto.rs` manages SQLCipher key material and DPAPI protection.
+- `src-tauri/src/secret.rs` powers the optional secret-sharing feature: ChaCha20-Poly1305 with a build-wide hard-coded key turns a clip into a `CVLT1.…` text code or hides it in the low bits of a generated PNG (LSB steganography). The key ships in the binary, so this is shareable obfuscation, not confidentiality, and it is kept entirely separate from the at-rest database/backup encryption. Backed by the `secret_copy` and `secret_reveal` commands.
 - `src-tauri/src/main.rs` also owns tray menu setup, single-instance relaunch behavior, and close/minimize-to-tray window handling.
 
 ## Storage

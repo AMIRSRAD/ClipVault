@@ -85,6 +85,10 @@ pub struct AppSettings {
     pub launch_on_startup: bool,
     #[serde(default = "default_true")]
     pub auto_update: bool,
+    #[serde(default)]
+    pub secret_format: bool,
+    #[serde(default)]
+    pub secret_as_photo: bool,
 }
 
 impl Default for AppSettings {
@@ -103,6 +107,8 @@ impl Default for AppSettings {
             start_minimized: false,
             launch_on_startup: false,
             auto_update: true,
+            secret_format: false,
+            secret_as_photo: false,
         }
     }
 }

@@ -59,6 +59,7 @@ pnpm tauri build
 - Open the quick paste popup in light and dark mode; confirm rounded corners, search focus, tab switching with `Tab`, hover actions, and pinning with `Ctrl+P`.
 - Open Settings -> Updates and use **Check now**.
 - Switch Settings -> Appearance between System, Light, and Dark; confirm the main window and an open popup both follow, and that System follows the Windows setting again.
+- Turn on Settings -> Advanced -> Secret format. Select a text clip, use **Copy as secret**, paste the code into another ClipVault clip, select it, and confirm the original text is revealed and matches. Repeat with **Hide secrets inside a photo** on and confirm the pasted picture reveals the same text.
 - Select several items (checklist button, Shift-click range, `Ctrl+A`), then pin, copy, and delete them; confirm the delete dialog appears and Esc cancels it.
 - In the quick paste popup, select three text items (`Space`, hover checkbox, `Ctrl`-click), change **Join**, press `Enter`, and confirm they paste in pick order into Notepad; confirm images can't be selected and `Esc` clears the selection first.
 - Use **...** -> **Clear history** with both keep options ticked and confirm pinned clips and notes remain; repeat with both unticked.

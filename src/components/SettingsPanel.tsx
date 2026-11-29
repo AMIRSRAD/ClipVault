@@ -1,4 +1,4 @@
-import { Download, ExternalLink, Trash2, Upload } from "lucide-react";
+import { ChevronRight, Download, ExternalLink, Lock, Trash2, Upload } from "lucide-react";
 import { useEffect, useState } from "react";
 import type { ReactNode } from "react";
 import { version } from "../../package.json";
@@ -143,7 +143,46 @@ export function SettingsPanel({
             </button>
           </SettingRow>
         </SettingsGroup>
+
+        <AdvancedSecret settings={settings} patch={patch} />
       </div>
+    </section>
+  );
+}
+
+function AdvancedSecret({ settings, patch }: { settings: AppSettings; patch: (next: Partial<AppSettings>) => void }) {
+  const [open, setOpen] = useState(settings.secretFormat);
+
+  return (
+    <section className="settings-group">
+      <button className={`advanced-toggle${open ? " open" : ""}`} onClick={() => setOpen((value) => !value)} aria-expanded={open}>
+        <ChevronRight size={15} className="advanced-caret" />
+        <Lock size={14} />
+        Advanced
+      </button>
+      {open && (
+        <div className="settings-card">
+          <ToggleRow
+            label="Secret format"
+            description="Adds a button to turn a clip into a shareable secret that any ClipVault can turn back into the exact text."
+            checked={settings.secretFormat}
+            onChange={(value) => patch({ secretFormat: value })}
+          />
+          {settings.secretFormat && (
+            <ToggleRow
+              label="Hide secrets inside a photo"
+              description="Export the secret as a picture that looks ordinary but holds the text, instead of a text code."
+              checked={settings.secretAsPhoto}
+              onChange={(value) => patch({ secretAsPhoto: value })}
+            />
+          )}
+          <div className="setting-note">
+            <strong>Not secure encryption.</strong> Every copy of ClipVault shares the same built-in key, so anyone with
+            ClipVault — or who inspects it — can decode these clips. It hides text from casual view for sharing; don't rely
+            on it to protect passwords or sensitive data.
+          </div>
+        </div>
+      )}
     </section>
   );
 }

@@ -132,6 +132,19 @@ export async function capturePaused(): Promise<boolean> {
   return invoke<boolean>("capture_paused");
 }
 
+export async function secretCopy(id: string): Promise<"code" | "photo"> {
+  if (!isTauri()) {
+    await navigator.clipboard?.writeText("CVLT1.demo-secret-code");
+    return "code";
+  }
+  return invoke<"code" | "photo">("secret_copy", { id });
+}
+
+export async function secretReveal(id: string): Promise<string | null> {
+  if (!isTauri()) return null;
+  return invoke<string | null>("secret_reveal", { id });
+}
+
 export async function exportBackup(): Promise<string> {
   if (!isTauri()) return `clipvault-dpapi-v1:demo-${Date.now()}`;
   return invoke<string>("export_backup");

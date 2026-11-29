@@ -276,6 +276,27 @@ pub fn paste_item(item: &ClipboardItem, target_hwnd: Option<isize>) -> Result<()
     Ok(())
 }
 
+/// Places text on the clipboard without pasting it, so the user can paste it themselves.
+pub fn set_clipboard_text(text: &str) -> Result<()> {
+    let mut clipboard = Clipboard::new().context("failed to open clipboard")?;
+    clipboard.set_text(text.to_string())?;
+    Ok(())
+}
+
+/// Places a PNG image on the clipboard without pasting it.
+pub fn set_clipboard_image_png(png: &[u8]) -> Result<()> {
+    let image = image::load_from_memory(png)?.to_rgba8();
+    let width = image.width() as usize;
+    let height = image.height() as usize;
+    let mut clipboard = Clipboard::new().context("failed to open clipboard")?;
+    clipboard.set_image(ImageData {
+        width,
+        height,
+        bytes: Cow::Owned(image.into_raw()),
+    })?;
+    Ok(())
+}
+
 pub fn paste_text(text: &str, target_hwnd: Option<isize>) -> Result<()> {
     let mut clipboard = Clipboard::new().context("failed to open clipboard")?;
     let previous = ClipboardContent::capture(&mut clipboard);

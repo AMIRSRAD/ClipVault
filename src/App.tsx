@@ -487,6 +487,8 @@ function MainShell() {
             ) : (
               <DetailPanel
                 item={selected}
+                secretFormat={settings?.secretFormat ?? false}
+                secretAsPhoto={settings?.secretAsPhoto ?? false}
                 onDelete={handleDelete}
                 onPin={handlePin}
                 onPaste={handlePaste}

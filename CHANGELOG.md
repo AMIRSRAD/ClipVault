@@ -1,5 +1,12 @@
 # Changelog
 
+## 1.5.0 - 2026-11-29
+
+### Added
+- Secret sharing (Settings -> Advanced -> Secret format, off by default). Turn a clip into a shareable secret that any copy of ClipVault can turn back into the exact original text. The preview pane gains a **Copy as secret** button, and ClipVault automatically reveals a secret clip's original text when you select it.
+  - **Hide secrets inside a photo** (follow-up toggle): export the secret as a picture that looks like an ordinary abstract image but holds the text, instead of a text code.
+  - This is obfuscation, not security: every copy of ClipVault shares the same built-in key, so anyone with ClipVault — or who inspects it — can decode these clips. The setting makes this plain and it is not meant to protect passwords or sensitive data.
+
 ## 1.4.0 - 2026-11-18
 
 ### Added

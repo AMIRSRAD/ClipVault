@@ -108,7 +108,9 @@ export const demoSettings: AppSettings = {
   minimizeToTray: true,
   startMinimized: false,
   launchOnStartup: false,
-  autoUpdate: true
+  autoUpdate: true,
+  secretFormat: false,
+  secretAsPhoto: false
 };
 
 export function mockSearch(query: string, filters: ClipboardFilters, limit: number, offset: number): SearchResponse {

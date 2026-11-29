@@ -1,7 +1,7 @@
-import { Braces, ChevronDown, Clipboard, ClipboardPaste, Code2, Copy, ExternalLink, FileText, FolderOpen, Globe, Image, Mail, NotebookPen, Pin, PinOff, ScanText, Tag, Trash2, X } from "lucide-react";
+import { Braces, ChevronDown, Clipboard, ClipboardPaste, Code2, Copy, ExternalLink, FileText, FolderOpen, Globe, Image, ImagePlus, Lock, Mail, NotebookPen, Pin, PinOff, ScanText, Tag, Trash2, Unlock, X } from "lucide-react";
 import { useEffect, useState } from "react";
 import type { KeyboardEvent as ReactKeyboardEvent, ReactNode } from "react";
-import { openExternal, pasteText, runOcr, updateNote } from "../api";
+import { openExternal, pasteText, runOcr, secretCopy, secretReveal, updateNote } from "../api";
 import {
   beautifyCode,
   extractEmails,
@@ -10,6 +10,7 @@ import {
   formatBytes,
   formatJson,
   fullTimestamp,
+  isSecretCode,
   kindLabel,
   looksLikeCode,
   pasteTransformActions,
@@ -21,6 +22,8 @@ import type { ClipboardItem, OcrResponse } from "../types";
 
 export function DetailPanel({
   item,
+  secretFormat = false,
+  secretAsPhoto = false,
   onDelete,
   onPin,
   onPaste,
@@ -29,6 +32,8 @@ export function DetailPanel({
   onToast
 }: {
   item: ClipboardItem | null;
+  secretFormat?: boolean;
+  secretAsPhoto?: boolean;
   onDelete: (item: ClipboardItem) => Promise<void>;
   onPin: (item: ClipboardItem) => Promise<void>;
   onPaste: (item: ClipboardItem) => Promise<void>;
@@ -39,11 +44,29 @@ export function DetailPanel({
   const [noteText, setNoteText] = useState("");
   const [ocr, setOcr] = useState<OcrResponse | null>(null);
   const [ocrRunning, setOcrRunning] = useState(false);
+  const [revealed, setRevealed] = useState<string | null>(null);
 
   useEffect(() => {
     setNoteText(item?.kind === "note" ? item.text ?? "" : "");
     setOcr(null);
   }, [item?.id]);
+
+  useEffect(() => {
+    setRevealed(null);
+    if (!secretFormat || !item) return;
+    // A text code we can spot without a round-trip; images must be decoded to know.
+    const maybeSecret = isSecretCode(item.text) || item.kind === "image";
+    if (!maybeSecret) return;
+    let cancelled = false;
+    secretReveal(item.id)
+      .then((text) => {
+        if (!cancelled) setRevealed(text);
+      })
+      .catch(() => undefined);
+    return () => {
+      cancelled = true;
+    };
+  }, [item?.id, secretFormat]);
 
   if (!item) {
     return (
@@ -69,6 +92,15 @@ export function DetailPanel({
   async function copyText(value: string, message: string) {
     await navigator.clipboard?.writeText(value);
     onToast(message);
+  }
+
+  async function copyAsSecret() {
+    try {
+      const mode = await secretCopy(current.id);
+      onToast(mode === "photo" ? "Secret photo copied — paste it to share" : "Secret code copied — paste it to share");
+    } catch (error) {
+      onToast(typeof error === "string" ? error : "Couldn't make a secret from this item");
+    }
   }
 
   async function handleOcr() {
@@ -123,6 +155,16 @@ export function DetailPanel({
           <button className="icon-button" onClick={() => text && copyText(text, "Copied to clipboard")} disabled={!text} title="Copy text" aria-label="Copy text">
             <Copy size={16} />
           </button>
+          {secretFormat && current.kind !== "image" && text.trim() && !isSecretCode(current.text) && (
+            <button
+              className="icon-button"
+              onClick={copyAsSecret}
+              title={secretAsPhoto ? "Copy as secret photo" : "Copy as secret code"}
+              aria-label={secretAsPhoto ? "Copy as secret photo" : "Copy as secret code"}
+            >
+              {secretAsPhoto ? <ImagePlus size={16} /> : <Lock size={16} />}
+            </button>
+          )}
           <button className="icon-button" onClick={() => onPin(current)} title={current.pinned ? "Unpin (P)" : "Pin (P)"} aria-label={current.pinned ? "Unpin" : "Pin"}>
             {current.pinned ? <PinOff size={16} /> : <Pin size={16} />}
           </button>
@@ -167,6 +209,28 @@ export function DetailPanel({
           {current.kind === "note" && <span className={noteDirty ? "save-state dirty" : "save-state"}>{noteDirty ? "Unsaved · Ctrl+S" : "Saved"}</span>}
           {current.expiresAt && !current.pinned && <span>Expires {new Date(current.expiresAt).toLocaleDateString()}</span>}
         </div>
+
+        {revealed !== null && (
+          <DetailSection title="Hidden text">
+            <div className="ocr-block secret-reveal">
+              <p className="secret-reveal-heading">
+                <Unlock size={13} />
+                This is a ClipVault secret. Here's the original text:
+              </p>
+              <pre className="secret-reveal-text">{revealed}</pre>
+              <div className="row-actions">
+                <button className="button subtle small" onClick={() => copyText(revealed, "Decoded text copied")}>
+                  <Copy size={13} />
+                  Copy text
+                </button>
+                <button className="button small" onClick={() => void pasteText(revealed)}>
+                  <ClipboardPaste size={13} />
+                  Paste text
+                </button>
+              </div>
+            </div>
+          </DetailSection>
+        )}
 
         {current.kind === "image" && (
           <DetailSection title="Text in image">

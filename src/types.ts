@@ -36,6 +36,8 @@ export type AppSettings = {
   startMinimized: boolean;
   launchOnStartup: boolean;
   autoUpdate: boolean;
+  secretFormat: boolean;
+  secretAsPhoto: boolean;
 };
 
 export type UpdateInfo = {

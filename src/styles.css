@@ -1679,6 +1679,58 @@ kbd {
   box-shadow: var(--shadow-card);
 }
 
+.advanced-toggle {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  margin-bottom: 8px;
+  padding: 4px 2px;
+  color: var(--text-3);
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.advanced-toggle:hover {
+  color: var(--text-2);
+}
+
+.advanced-caret {
+  transition: transform 0.15s ease;
+}
+
+.advanced-toggle.open .advanced-caret {
+  transform: rotate(90deg);
+}
+
+.setting-note {
+  padding: 12px 18px;
+  border-top: 1px solid var(--stroke);
+  color: var(--text-3);
+  font-size: 12.5px;
+  line-height: 18px;
+}
+
+.setting-note strong {
+  color: var(--text-2);
+}
+
+.secret-reveal .secret-reveal-heading {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  color: var(--text-3);
+  font-size: 12.5px;
+}
+
+.secret-reveal-text {
+  width: 100%;
+  margin: 0;
+  color: var(--text);
+  line-height: 21px;
+  white-space: pre-wrap;
+  word-break: break-word;
+}
+
 .setting-row {
   display: flex;
   align-items: center;

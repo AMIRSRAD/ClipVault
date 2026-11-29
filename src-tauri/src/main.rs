@@ -7,6 +7,7 @@ mod hotkey;
 mod models;
 mod ocr;
 mod privacy;
+mod secret;
 mod storage;
 mod updater;
 mod webview_memory;
@@ -86,6 +87,8 @@ pub fn run() {
             commands::pause_capture,
             commands::resume_capture,
             commands::capture_paused,
+            commands::secret_copy,
+            commands::secret_reveal,
             commands::export_backup,
             commands::import_backup,
             commands::open_external,
