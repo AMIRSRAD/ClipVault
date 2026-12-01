@@ -1718,6 +1718,10 @@ kbd {
   opacity: 0.85;
 }
 
+.extract-pad {
+  padding: 18px;
+}
+
 .extract-tool {
   display: grid;
   gap: 10px;

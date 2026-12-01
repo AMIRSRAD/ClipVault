@@ -1,8 +1,8 @@
-import { Clipboard, FileText, Image, Info, Keyboard, NotebookPen, Pause, Pin, Play, Settings, Tags, X } from "lucide-react";
+import { Clipboard, FileSearch, FileText, Image, Info, Keyboard, NotebookPen, Pause, Pin, Play, Settings, Tags, X } from "lucide-react";
 import clipvaultIcon from "../assets/clipvault-icon.png";
 import type { UpdateInfo } from "../types";
 
-export type ViewKey = "all" | "pinned" | "text" | "images" | "notes" | "tags" | "settings" | "info";
+export type ViewKey = "all" | "pinned" | "text" | "images" | "notes" | "tags" | "extract" | "settings" | "info";
 
 type NavEntry = { key: ViewKey; label: string; icon: typeof Clipboard };
 
@@ -40,7 +40,8 @@ export function Sidebar({
   onQuickPaste,
   update,
   onInstallUpdate,
-  onDismissUpdate
+  onDismissUpdate,
+  extractVisible
 }: {
   view: ViewKey;
   onNavigate: (view: ViewKey) => void;
@@ -52,6 +53,7 @@ export function Sidebar({
   update: UpdateInfo | null;
   onInstallUpdate: () => void;
   onDismissUpdate: () => void;
+  extractVisible: boolean;
 }) {
   const renderEntry = ({ key, label, icon: Icon }: NavEntry) => (
     <button key={key} className={view === key ? "nav-item active" : "nav-item"} onClick={() => onNavigate(key)} aria-current={view === key ? "page" : undefined}>
@@ -72,6 +74,7 @@ export function Sidebar({
           <div className="nav-section" key={section.title}>
             {section.title && <div className="nav-heading">{section.title}</div>}
             {section.entries.map(renderEntry)}
+            {section.title === "Library" && extractVisible && renderEntry({ key: "extract", label: "Extract", icon: FileSearch })}
           </div>
         ))}
       </nav>

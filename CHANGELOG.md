@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.7.0 - 2026-12-02
+
+### Changed
+- Extract is now its own sidebar tab, and it is hidden by default. The tab appears only after a secret sequence of keys is typed, and only while the share format is switched on. Typing the sequence again hides it, and it is never remembered between launches. It no longer appears in Settings.
+
 ## 1.6.0 - 2026-12-01
 
 ### Changed

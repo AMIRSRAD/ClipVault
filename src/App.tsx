@@ -24,11 +24,13 @@ import { ClipList, FilterChips, NewNoteButton } from "./components/ClipList";
 import type { NoteTemplate, Selection } from "./components/ClipList";
 import { ConfirmDialog } from "./components/ConfirmDialog";
 import { DetailPanel } from "./components/DetailPanel";
+import { ExtractPanel } from "./components/ExtractPanel";
 import { QuickPaste } from "./components/QuickPaste";
 import { InfoPanel, SettingsPanel } from "./components/SettingsPanel";
 import { Sidebar } from "./components/Sidebar";
 import type { ViewKey } from "./components/Sidebar";
 import { isTauriRuntime } from "./lib/clip";
+import { UNLOCK_SEQUENCE, watchSequence } from "./lib/unlock";
 import type { AppSettings, ClipboardFilters, ClipboardItem, UpdateInfo } from "./types";
 
 const noteTemplates: NoteTemplate[] = [
@@ -41,7 +43,7 @@ const noteTemplates: NoteTemplate[] = [
 
 const noteCollections = ["work", "code", "emails", "prompts", "personal"];
 
-const viewMeta: Record<Exclude<ViewKey, "settings" | "info">, { title: string; empty: { title: string; body: string } }> = {
+const viewMeta: Record<Exclude<ViewKey, "settings" | "info" | "extract">, { title: string; empty: { title: string; body: string } }> = {
   all: { title: "All clips", empty: { title: "Your clipboard history is empty", body: "Copy some text or an image and it will appear here." } },
   pinned: { title: "Pinned", empty: { title: "No pinned clips", body: "Pin clips you reuse so they never expire." } },
   text: { title: "Text", empty: { title: "No text clips", body: "Copied text will show up here." } },
@@ -106,6 +108,7 @@ function MainShell() {
   const [keepPinned, setKeepPinned] = useState(true);
   const [keepNotes, setKeepNotes] = useState(true);
   const [busy, setBusy] = useState(false);
+  const [extractUnlocked, setExtractUnlocked] = useState(false);
   const [update, setUpdate] = useState<UpdateInfo | null>(null);
   const [dismissedUpdate, setDismissedUpdate] = useState<string | null>(null);
   const [toast, setToast] = useState<{ id: number; message: string } | null>(null);
@@ -242,6 +245,21 @@ function MainShell() {
     window.addEventListener("keydown", handleKeyDown);
     return () => window.removeEventListener("keydown", handleKeyDown);
   });
+
+  // The Extract tab does not exist until the unlock sequence is typed, and only while the share
+  // format is on. It is never remembered: every launch starts without it.
+  const shareEnabled = settings?.secretFormat ?? false;
+  useEffect(() => {
+    if (!shareEnabled) {
+      setExtractUnlocked(false);
+      return;
+    }
+    return watchSequence(UNLOCK_SEQUENCE, () => setExtractUnlocked((unlocked) => !unlocked));
+  }, [shareEnabled]);
+
+  useEffect(() => {
+    if (!extractUnlocked && view === "extract") navigate("all");
+  }, [extractUnlocked, view]);
 
   function exitSelect() {
     setSelectMode(false);
@@ -414,7 +432,7 @@ function MainShell() {
     window.setTimeout(() => document.querySelector<HTMLTextAreaElement>(".note-editor")?.focus(), 60);
   }
 
-  const listTitle = view === "settings" || view === "info" ? "" : viewMeta[view].title;
+  const listTitle = view === "settings" || view === "info" || view === "extract" ? "" : viewMeta[view].title;
   const filterBar = useMemo(() => {
     if (view === "notes") return <FilterChips options={noteCollections} value={noteCollection} onChange={setNoteCollection} allLabel="All notes" />;
     if (view === "tags") return allTags.length ? <FilterChips options={allTags} value={selectedTag} onChange={setSelectedTag} allLabel="Any tag" /> : null;
@@ -434,6 +452,7 @@ function MainShell() {
         update={update && dismissedUpdate !== update.version ? update : null}
         onInstallUpdate={handleInstallUpdate}
         onDismissUpdate={() => update && setDismissedUpdate(update.version)}
+        extractVisible={extractUnlocked && shareEnabled}
       />
 
       <main className="content">
@@ -447,7 +466,9 @@ function MainShell() {
             </button>
           </div>
         )}
-        {view === "settings" ? (
+        {view === "extract" ? (
+          <ExtractPanel onToast={showToast} />
+        ) : view === "settings" ? (
           settings && <SettingsPanel settings={settings} onChange={setSettings} onToast={showToast} update={update} onUpdateFound={setUpdate} onClearHistory={() => setConfirm("clear")} />
         ) : view === "info" ? (
           <InfoPanel update={update} onUpdateFound={setUpdate} onToast={showToast} />
