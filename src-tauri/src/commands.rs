@@ -397,8 +397,17 @@ fn pause_briefly(state: &State<'_, AppState>) -> Result<(), String> {
         .pause_until
         .lock()
         .map_err(|_| "pause lock poisoned".to_string())?;
-    *pause_until = Some(Utc::now() + Duration::seconds(2));
+    *pause_until = extend_pause(*pause_until, Utc::now() + Duration::seconds(2));
     Ok(())
+}
+
+/// Returns the later of the current pause and the new deadline, so a short pause around a paste
+/// never cuts short a pause the user set themselves.
+fn extend_pause(
+    current: Option<chrono::DateTime<Utc>>,
+    wanted: chrono::DateTime<Utc>,
+) -> Option<chrono::DateTime<Utc>> {
+    Some(current.map_or(wanted, |existing| existing.max(wanted)))
 }
 
 fn mark_palette_dragging(state: &State<'_, AppState>) -> Result<(), String> {
@@ -451,6 +460,20 @@ pub fn refresh_startup_entry() {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn a_short_paste_pause_never_shortens_a_longer_pause() {
+        let now = Utc::now();
+        let short = now + Duration::seconds(2);
+        let manual = now + Duration::days(3650);
+
+        assert_eq!(extend_pause(None, short), Some(short));
+        assert_eq!(extend_pause(Some(manual), short), Some(manual));
+        assert_eq!(
+            extend_pause(Some(now - Duration::seconds(5)), short),
+            Some(short)
+        );
+    }
 
     #[test]
     fn share_code_round_trips_through_the_commands() {

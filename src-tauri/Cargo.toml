@@ -1,6 +1,6 @@
 [package]
 name = "clipvault"
-version = "1.7.0"
+version = "1.7.1"
 description = "A modern lightweight clipboard history manager for Windows."
 authors = ["Amirsalar Saberi rad"]
 license-file = "../LICENSE"

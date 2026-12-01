@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.7.1 - 2026-12-02
+
+### Fixed
+- Pasting from ClipVault no longer ends a capture pause you set yourself. The short pause around a paste (which stops ClipVault recording its own paste) used to overwrite a manual pause, so capture quietly resumed about two seconds later. It now only ever extends a pause.
+
 ## 1.7.0 - 2026-12-02
 
 ### Changed
