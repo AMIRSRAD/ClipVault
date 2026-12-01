@@ -1,3 +1,4 @@
+use base64::Engine as _;
 use chrono::{Duration, Utc};
 use tauri::{AppHandle, Manager, State};
 use tauri_plugin_global_shortcut::GlobalShortcutExt;
@@ -10,9 +11,7 @@ use winreg::{enums::*, RegKey};
 
 use crate::{
     clipboard, hotkey,
-    models::{
-        AppSettings, ClipboardFilters, ClipboardItem, ClipboardKind, OcrResponse, SearchResponse,
-    },
+    models::{AppSettings, ClipboardFilters, ClipboardItem, OcrResponse, SearchResponse},
     ocr, secret, AppState,
 };
 
@@ -242,65 +241,68 @@ pub fn capture_paused(state: State<'_, AppState>) -> Result<bool, String> {
     Ok(pause_until.is_some_and(|until| until > Utc::now()))
 }
 
-/// Places a secret form of an item's text on the clipboard: a shareable code, or a
-/// photo that hides the text, depending on the `secret_as_photo` setting. Returns
-/// "code" or "photo" so the UI can tell the user what landed on the clipboard.
+/// What the share-format tool produced: a text code, or the bytes of a PNG (base64).
+#[derive(serde::Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct SecretOutput {
+    pub text: Option<String>,
+    pub png_base64: Option<String>,
+}
+
+/// Encodes text into the share format, either as a text code or as an image. Nothing is
+/// placed on the clipboard; the caller decides what to do with the result (paste, save).
 #[tauri::command]
-pub fn secret_copy(state: State<'_, AppState>, id: String) -> Result<String, String> {
-    let item = state
-        .storage
-        .get(&id)
-        .map_err(|error| error.to_string())?
-        .ok_or_else(|| "clipboard item not found".to_string())?;
-    let text = item
-        .text
-        .or(item.ocr_text)
-        .filter(|value| !value.is_empty())
-        .ok_or_else(|| "this item has no text to turn into a secret".to_string())?;
-
-    let as_photo = state
-        .storage
-        .settings()
-        .map_err(|error| error.to_string())?
-        .secret_as_photo;
-
-    if as_photo {
+pub fn secret_make(text: String, photo: bool) -> Result<SecretOutput, String> {
+    if text.is_empty() {
+        return Err("there is no text to encode".to_string());
+    }
+    if photo {
         let png = secret::encode_photo(&text).map_err(|error| error.to_string())?;
-        clipboard::set_clipboard_image_png(&png).map_err(|error| error.to_string())?;
-        Ok("photo".to_string())
+        Ok(SecretOutput {
+            text: None,
+            png_base64: Some(base64::engine::general_purpose::STANDARD.encode(png)),
+        })
     } else {
-        let code = secret::encode_text(&text).map_err(|error| error.to_string())?;
-        clipboard::set_clipboard_text(&code).map_err(|error| error.to_string())?;
-        Ok("code".to_string())
+        Ok(SecretOutput {
+            text: Some(secret::encode_text(&text).map_err(|error| error.to_string())?),
+            png_base64: None,
+        })
     }
 }
 
-/// Turns a secret clip back into its original text. Works on a `CVLT1.…` text code
-/// or on a photo that hides text. Returns `None` if the item isn't a ClipVault secret.
+/// Encodes text as an image and pastes it into the last active app.
 #[tauri::command]
-pub fn secret_reveal(state: State<'_, AppState>, id: String) -> Result<Option<String>, String> {
-    let item = state
-        .storage
-        .get(&id)
-        .map_err(|error| error.to_string())?
-        .ok_or_else(|| "clipboard item not found".to_string())?;
+pub fn secret_paste_photo(state: State<'_, AppState>, text: String) -> Result<(), String> {
+    let png = secret::encode_photo(&text).map_err(|error| error.to_string())?;
+    let paste_target = state
+        .paste_target
+        .lock()
+        .map_err(|_| "paste target lock poisoned".to_string())?
+        .to_owned();
 
-    if let Some(text) = &item.text {
-        if secret::is_secret_text(text) {
-            return Ok(secret::decode_text(text).ok());
-        }
+    pause_briefly(&state)?;
+    clipboard::paste_image_png(&png, paste_target).map_err(|error| error.to_string())
+}
+
+/// Reads the original text back out of a share-format code or image. Only runs when the
+/// user asks. Returns `None` when the input holds nothing ClipVault can read.
+#[tauri::command]
+pub fn secret_extract(
+    text: Option<String>,
+    image_base64: Option<String>,
+) -> Result<Option<String>, String> {
+    if let Some(text) = text
+        .as_deref()
+        .filter(|value| secret::is_secret_text(value))
+    {
+        return Ok(secret::decode_text(text).ok());
     }
 
-    if item.kind == ClipboardKind::Image {
-        if let Some(png) = state
-            .storage
-            .image_blob(&id)
-            .map_err(|error| error.to_string())?
-        {
-            if let Ok(text) = secret::decode_photo(&png) {
-                return Ok(Some(text));
-            }
-        }
+    if let Some(encoded) = image_base64.as_deref().filter(|value| !value.is_empty()) {
+        let png = base64::engine::general_purpose::STANDARD
+            .decode(encoded.trim())
+            .map_err(|_| "that image couldn't be read".to_string())?;
+        return Ok(secret::decode_photo(&png).ok());
     }
 
     Ok(None)
@@ -444,4 +446,35 @@ pub fn refresh_startup_entry() {
         return;
     }
     let _ = set_launch_on_startup(true);
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn share_code_round_trips_through_the_commands() {
+        let made = secret_make("hello\nworld".to_string(), false).expect("make");
+        let code = made.text.expect("code text");
+        let found = secret_extract(Some(code), None).expect("extract");
+        assert_eq!(found.as_deref(), Some("hello\nworld"));
+    }
+
+    #[test]
+    fn share_image_round_trips_through_the_commands() {
+        let made = secret_make("a longer line of text".to_string(), true).expect("make");
+        let png = made.png_base64.expect("png");
+        let found = secret_extract(None, Some(png)).expect("extract");
+        assert_eq!(found.as_deref(), Some("a longer line of text"));
+    }
+
+    #[test]
+    fn extract_finds_nothing_in_ordinary_input() {
+        assert_eq!(
+            secret_extract(Some("just text".to_string()), None).unwrap(),
+            None
+        );
+        assert_eq!(secret_extract(None, None).unwrap(), None);
+        assert!(secret_make(String::new(), false).is_err());
+    }
 }

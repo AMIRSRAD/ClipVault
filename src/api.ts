@@ -132,17 +132,23 @@ export async function capturePaused(): Promise<boolean> {
   return invoke<boolean>("capture_paused");
 }
 
-export async function secretCopy(id: string): Promise<"code" | "photo"> {
-  if (!isTauri()) {
-    await navigator.clipboard?.writeText("CVLT1.demo-secret-code");
-    return "code";
-  }
-  return invoke<"code" | "photo">("secret_copy", { id });
+export type ShareOutput = { text: string | null; pngBase64: string | null };
+
+/** Encodes text in the share format as a text code or an image, without touching the clipboard. */
+export async function shareMake(text: string, photo: boolean): Promise<ShareOutput> {
+  if (!isTauri()) return photo ? { text: null, pngBase64: "" } : { text: "CVLT1.demo", pngBase64: null };
+  return invoke<ShareOutput>("secret_make", { text, photo });
 }
 
-export async function secretReveal(id: string): Promise<string | null> {
+export async function sharePastePhoto(text: string): Promise<void> {
+  if (!isTauri()) return;
+  await invoke("secret_paste_photo", { text });
+}
+
+/** Reads the original text out of a share code or image. Returns null when nothing is found. */
+export async function shareExtract(input: { text?: string; imageBase64?: string }): Promise<string | null> {
   if (!isTauri()) return null;
-  return invoke<string | null>("secret_reveal", { id });
+  return invoke<string | null>("secret_extract", { text: input.text ?? null, imageBase64: input.imageBase64 ?? null });
 }
 
 export async function exportBackup(): Promise<string> {

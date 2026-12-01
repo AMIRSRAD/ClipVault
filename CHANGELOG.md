@@ -1,5 +1,13 @@
 # Changelog
 
+## 1.6.0 - 2026-12-01
+
+### Changed
+- The share format now works like the other paste options: **Share code**, **Share image**, and **Save share image as…** live in the **Paste as…** menu. The separate lock button is gone.
+- Nothing is revealed automatically any more. A new **Extract** tool in the Advanced settings reads the original text from a pasted code, a pasted image, or an image file, only when you press **Extract**. The result can be copied or saved.
+- Images can now be saved with a Save As dialog.
+- The Advanced section is hidden by default, uses neutral wording, and the preview pane no longer shows any badge or panel for share clips.
+
 ## 1.5.0 - 2026-11-29
 
 ### Added

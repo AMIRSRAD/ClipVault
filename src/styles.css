@@ -1714,23 +1714,36 @@ kbd {
   color: var(--text-2);
 }
 
-.secret-reveal .secret-reveal-heading {
-  display: flex;
-  align-items: center;
-  gap: 7px;
-  color: var(--text-3);
-  font-size: 12.5px;
+.settings-group.quiet {
+  opacity: 0.85;
 }
 
-.secret-reveal-text {
+.extract-tool {
+  display: grid;
+  gap: 10px;
   width: 100%;
+}
+
+.extract-file {
+  max-width: 200px;
+  overflow: hidden;
+  color: var(--text-3);
+  font-size: 12.5px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.extract-result {
+  justify-items: stretch;
+}
+
+.extract-text {
   margin: 0;
   color: var(--text);
   line-height: 21px;
   white-space: pre-wrap;
   word-break: break-word;
 }
-
 .setting-row {
   display: flex;
   align-items: center;

@@ -49,7 +49,7 @@ It lives in the background (look for the small icon near the clock), uses very l
 You need **Windows 10 or 11 (64-bit)**. You do **not** need an administrator password.
 
 1. Open the **[latest release page](https://github.com/AMIRSRAD/ClipVault/releases/latest)**.
-2. Under **Assets**, click **`ClipVault_1.5.0_x64-setup.exe`** to download it.
+2. Under **Assets**, click **`ClipVault_1.6.0_x64-setup.exe`** to download it.
 3. Open the downloaded file.
    - Windows may show a blue box saying *"Windows protected your PC"*. That happens for any newer program that isn't from a big publisher. Click **More info**, then **Run anyway**.
 4. Click through the installer. Two questions are worth a look:
@@ -107,11 +107,11 @@ Click the checklist button above the list (or hold **Ctrl** / **Shift** while cl
   <img src="docs/assets/main-select.png" alt="Three items selected, with Copy text, Pin, and Delete actions" width="860">
 </p>
 
-### Share a clip as a secret (optional)
+### Share format (optional)
 
-Turn on **Settings → Advanced → Secret format** and the preview pane gains a **Copy as secret** button. It turns a clip into a shareable secret that any copy of ClipVault can turn back into the exact original text — handy for passing a snippet to a friend who also uses ClipVault. Choose a plain text code, or flip on **Hide secrets inside a photo** to get a picture that looks ordinary but holds the text. When you select a secret clip, ClipVault shows the original text automatically.
+ClipVault has an optional, quiet share format that is off until you turn it on in the Advanced settings. Once on, **Paste as…** gains **Share code**, which pastes a clip as a short code that any copy of ClipVault can turn back into the exact original text. A second option adds **Share image** and **Save share image as…**, which produce an ordinary-looking picture that carries the text inside it. Nothing is revealed automatically: an **Extract** tool in the same Advanced section reads the original text back from a pasted code, a pasted image, or an image file, only when you press **Extract**.
 
-> **This is not secure encryption.** Every copy of ClipVault uses the same built-in key, so anyone who has ClipVault — or who inspects it — can decode these clips. It hides text from casual view for sharing; don't rely on it to protect passwords or anything sensitive.
+> **This is not secure encryption.** Every copy of ClipVault uses the same built-in key, so anyone who has ClipVault, or who inspects it, can decode these clips. It hides text from casual view for sharing; don't rely on it to protect passwords or anything sensitive. Send the image as a file or PNG, because JPEG compression and screenshots destroy the hidden data.
 
 ### Settings you actually understand
 
@@ -255,7 +255,7 @@ Paste (`paste_item`, `paste_text`) remembers the foreground window before the po
 - Retention pruning removes expired, unpinned captures (and enforces the storage cap); notes and pinned items are exempt.
 - Bulk delete, pin and "clear history" run in single transactions; clearing also checkpoints the WAL and runs `VACUUM` so deleted clips don't linger in the file.
 - Backups export settings, notes and pinned clips as a `clipvault-dpapi-v1:` payload protected with DPAPI, so they restore only for the same Windows user.
-- The optional secret-sharing feature (`secret.rs`) is separate from the at-rest encryption above. It uses ChaCha20-Poly1305 with a key hard-coded into every build to turn a clip into a `CVLT1.…` text code or to hide the bytes in the low bits of a generated PNG (LSB steganography). Because the key ships in the binary it is shareable obfuscation, not confidentiality, and the UI says so; it is never used for the database or backups.
+- The optional share format (`secret.rs`) is separate from the at-rest encryption above. It uses ChaCha20-Poly1305 with a key hard-coded into every build to turn text into a `CVLT1.…` code or to hide the bytes in the low bits of a generated PNG (LSB steganography). It is wired into **Paste as…** (`secret_make`, `secret_paste_photo`) and an on-demand Extract tool (`secret_extract`). Because the key ships in the binary it is shareable obfuscation, not confidentiality, and the UI says so; it is never used for the database or backups.
 
 ## Windows integration
 

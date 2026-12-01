@@ -1,9 +1,10 @@
-import { ChevronRight, Download, ExternalLink, Lock, Trash2, Upload } from "lucide-react";
-import { useEffect, useState } from "react";
+import { ChevronRight, Copy, Download, ExternalLink, Lock, Save, Trash2, Upload } from "lucide-react";
+import { useEffect, useRef, useState } from "react";
 import type { ReactNode } from "react";
 import { version } from "../../package.json";
 import clipvaultIcon from "../assets/clipvault-icon.png";
-import { checkForUpdate, exportBackup, getSettings, importBackup, installUpdate, openExternal, updateSettings } from "../api";
+import { checkForUpdate, exportBackup, getSettings, importBackup, installUpdate, openExternal, shareExtract, updateSettings } from "../api";
+import { saveBlobAs } from "../lib/saveFile";
 import { getTheme, setTheme } from "../lib/theme";
 import type { ThemeChoice } from "../lib/theme";
 import type { AppSettings, UpdateInfo } from "../types";
@@ -23,6 +24,15 @@ export function SettingsPanel({
   onUpdateFound: (update: UpdateInfo) => void;
   onClearHistory: () => void;
 }) {
+  const [advancedShown, setAdvancedShown] = useState(false);
+  const titleClicks = useRef<number[]>([]);
+
+  function onTitleClick() {
+    const now = Date.now();
+    titleClicks.current = [...titleClicks.current.filter((time) => now - time < 2000), now];
+    if (titleClicks.current.length >= 5) setAdvancedShown(true);
+  }
+
   async function patch(next: Partial<AppSettings>) {
     try {
       onChange(await updateSettings({ ...settings, ...next }));
@@ -57,7 +67,7 @@ export function SettingsPanel({
     <section className="page">
       <div className="page-inner">
         <header className="page-header">
-          <h1>Settings</h1>
+          <h1 onClick={onTitleClick}>Settings</h1>
           <p>Everything stays on this PC, encrypted with your Windows account.</p>
         </header>
 
@@ -144,17 +154,17 @@ export function SettingsPanel({
           </SettingRow>
         </SettingsGroup>
 
-        <AdvancedSecret settings={settings} patch={patch} />
+        {(advancedShown || settings.secretFormat) && <AdvancedSecret settings={settings} patch={patch} onToast={onToast} />}
       </div>
     </section>
   );
 }
 
-function AdvancedSecret({ settings, patch }: { settings: AppSettings; patch: (next: Partial<AppSettings>) => void }) {
+function AdvancedSecret({ settings, patch, onToast }: { settings: AppSettings; patch: (next: Partial<AppSettings>) => void; onToast: (message: string) => void }) {
   const [open, setOpen] = useState(settings.secretFormat);
 
   return (
-    <section className="settings-group">
+    <section className="settings-group quiet">
       <button className={`advanced-toggle${open ? " open" : ""}`} onClick={() => setOpen((value) => !value)} aria-expanded={open}>
         <ChevronRight size={15} className="advanced-caret" />
         <Lock size={14} />
@@ -163,27 +173,143 @@ function AdvancedSecret({ settings, patch }: { settings: AppSettings; patch: (ne
       {open && (
         <div className="settings-card">
           <ToggleRow
-            label="Secret format"
-            description="Adds a button to turn a clip into a shareable secret that any ClipVault can turn back into the exact text."
+            label="Share format"
+            description="Adds Share code to Paste as… and an Extract tool below."
             checked={settings.secretFormat}
             onChange={(value) => patch({ secretFormat: value })}
           />
           {settings.secretFormat && (
             <ToggleRow
-              label="Hide secrets inside a photo"
-              description="Export the secret as a picture that looks ordinary but holds the text, instead of a text code."
+              label="Image option"
+              description="Also adds Share image and Save share image as… to Paste as…"
               checked={settings.secretAsPhoto}
               onChange={(value) => patch({ secretAsPhoto: value })}
             />
           )}
+          {settings.secretFormat && <ExtractTool onToast={onToast} />}
           <div className="setting-note">
             <strong>Not secure encryption.</strong> Every copy of ClipVault shares the same built-in key, so anyone with
-            ClipVault — or who inspects it — can decode these clips. It hides text from casual view for sharing; don't rely
-            on it to protect passwords or sensitive data.
+            ClipVault, or who inspects it, can decode these clips. Don't rely on it to protect passwords or sensitive data.
           </div>
         </div>
       )}
     </section>
+  );
+}
+
+function ExtractTool({ onToast }: { onToast: (message: string) => void }) {
+  const [text, setText] = useState("");
+  const [image, setImage] = useState<{ name: string; base64: string } | null>(null);
+  const [result, setResult] = useState<string | null>(null);
+  const [empty, setEmpty] = useState(false);
+  const [busy, setBusy] = useState(false);
+
+  function loadImage(file: File) {
+    const reader = new FileReader();
+    reader.onload = () => {
+      const data = String(reader.result);
+      setImage({ name: file.name || "pasted image", base64: data.slice(data.indexOf(",") + 1) });
+      setResult(null);
+      setEmpty(false);
+    };
+    reader.readAsDataURL(file);
+  }
+
+  async function extract() {
+    setBusy(true);
+    setEmpty(false);
+    try {
+      const found = await shareExtract({ text: text.trim() || undefined, imageBase64: image?.base64 });
+      setResult(found);
+      setEmpty(found === null);
+    } catch (error) {
+      onToast(typeof error === "string" ? error : "Couldn't read that");
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  function clear() {
+    setText("");
+    setImage(null);
+    setResult(null);
+    setEmpty(false);
+  }
+
+  return (
+    <SettingRow label="Extract" description="Paste a share code or an image (Ctrl+V), or choose an image file, then extract." stacked>
+      <div className="extract-tool">
+        <textarea
+          className="input textarea"
+          rows={2}
+          value={text}
+          placeholder="Paste a code or an image here"
+          onChange={(event) => {
+            setText(event.target.value);
+            setResult(null);
+            setEmpty(false);
+          }}
+          onPaste={(event) => {
+            const file = [...event.clipboardData.files].find((candidate) => candidate.type.startsWith("image/"));
+            if (file) {
+              event.preventDefault();
+              loadImage(file);
+            }
+          }}
+        />
+        <div className="row-actions">
+          <label className="button small file-button">
+            Choose image…
+            <input
+              type="file"
+              accept="image/png"
+              onChange={(event) => {
+                const file = event.currentTarget.files?.[0];
+                if (file) loadImage(file);
+                event.currentTarget.value = "";
+              }}
+            />
+          </label>
+          {image && <span className="extract-file">{image.name}</span>}
+          <button className="button accent small" onClick={extract} disabled={busy || (!text.trim() && !image)}>
+            {busy ? "Working…" : "Extract"}
+          </button>
+          {(text || image || result !== null) && (
+            <button className="button subtle small" onClick={clear}>
+              Clear
+            </button>
+          )}
+        </div>
+        {empty && <span className="setting-description">Nothing found. JPEG copies and screenshots lose the data, so use the original PNG.</span>}
+        {result !== null && (
+          <div className="ocr-block extract-result">
+            <pre className="extract-text">{result}</pre>
+            <div className="row-actions">
+              <button
+                className="button subtle small"
+                onClick={async () => {
+                  await navigator.clipboard?.writeText(result);
+                  onToast("Copied");
+                }}
+              >
+                <Copy size={13} />
+                Copy
+              </button>
+              <button
+                className="button subtle small"
+                onClick={async () => {
+                  const saved = await saveBlobAs(new Blob([result], { type: "text/plain" }), "extracted.txt", "Text file", ".txt");
+                  if (saved) onToast("Saved");
+                }}
+              >
+                <Save size={13} />
+                Save as…
+              </button>
+            </div>
+          </div>
+        )}
+      </div>
+    </SettingRow>
   );
 }
 
