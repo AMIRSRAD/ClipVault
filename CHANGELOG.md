@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.7.2 - 2026-12-02
+
+### Fixed
+- The Settings page could show up blank when the stored settings couldn't be read. Unreadable or incomplete settings now fall back to defaults, and a failed load is retried and reported instead of leaving an empty page.
+
 ## 1.7.1 - 2026-12-02
 
 ### Fixed

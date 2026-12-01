@@ -145,11 +145,13 @@ function MainShell() {
   }, []);
 
   useEffect(() => {
-    getSettings().then(setSettings);
+    getSettings()
+      .then(setSettings)
+      .catch(() => getSettings().then(setSettings).catch(() => showToast("Couldn't load settings")));
     refreshPaused();
     window.addEventListener("focus", refreshPaused);
     return () => window.removeEventListener("focus", refreshPaused);
-  }, [refreshPaused]);
+  }, [refreshPaused, showToast]);
 
   useEffect(() => {
     pendingUpdate()

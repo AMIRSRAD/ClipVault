@@ -49,7 +49,7 @@ It lives in the background (look for the small icon near the clock), uses very l
 You need **Windows 10 or 11 (64-bit)**. You do **not** need an administrator password.
 
 1. Open the **[latest release page](https://github.com/AMIRSRAD/ClipVault/releases/latest)**.
-2. Under **Assets**, click **`ClipVault_1.7.1_x64-setup.exe`** to download it.
+2. Under **Assets**, click **`ClipVault_1.7.2_x64-setup.exe`** to download it.
 3. Open the downloaded file.
    - Windows may show a blue box saying *"Windows protected your PC"*. That happens for any newer program that isn't from a big publisher. Click **More info**, then **Run anyway**.
 4. Click through the installer. Two questions are worth a look:

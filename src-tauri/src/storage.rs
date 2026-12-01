@@ -78,9 +78,11 @@ impl Storage {
             })
             .optional()?;
 
-        raw.map(|value| serde_json::from_str(&value).context("failed to parse settings"))
-            .transpose()
-            .map(|settings| settings.unwrap_or_default())
+        // A settings row that can't be read must never lock the user out of the
+        // Settings page, so fall back to defaults instead of failing.
+        Ok(raw
+            .and_then(|value| serde_json::from_str(&value).ok())
+            .unwrap_or_default())
     }
 
     pub fn update_settings(&self, settings: &AppSettings) -> Result<()> {
