@@ -1,5 +1,5 @@
-import { ChevronRight, Download, ExternalLink, Lock, Trash2, Upload } from "lucide-react";
-import { useEffect, useRef, useState } from "react";
+import { Download, ExternalLink, Trash2, Upload } from "lucide-react";
+import { useEffect, useState } from "react";
 import type { ReactNode } from "react";
 import { version } from "../../package.json";
 import clipvaultIcon from "../assets/clipvault-icon.png";
@@ -23,15 +23,6 @@ export function SettingsPanel({
   onUpdateFound: (update: UpdateInfo) => void;
   onClearHistory: () => void;
 }) {
-  const [advancedShown, setAdvancedShown] = useState(false);
-  const titleClicks = useRef<number[]>([]);
-
-  function onTitleClick() {
-    const now = Date.now();
-    titleClicks.current = [...titleClicks.current.filter((time) => now - time < 2000), now];
-    if (titleClicks.current.length >= 5) setAdvancedShown(true);
-  }
-
   async function patch(next: Partial<AppSettings>) {
     try {
       onChange(await updateSettings({ ...settings, ...next }));
@@ -66,7 +57,7 @@ export function SettingsPanel({
     <section className="page">
       <div className="page-inner">
         <header className="page-header">
-          <h1 onClick={onTitleClick}>Settings</h1>
+          <h1>Settings</h1>
           <p>Everything stays on this PC, encrypted with your Windows account.</p>
         </header>
 
@@ -153,44 +144,28 @@ export function SettingsPanel({
           </SettingRow>
         </SettingsGroup>
 
-        {(advancedShown || settings.secretFormat) && <AdvancedSecret settings={settings} patch={patch} />}
-      </div>
-    </section>
-  );
-}
+        <SettingsGroup title="Optic">
+          <ToggleRow
+            label="Optic"
+            description="Adds an Optic tab for sending clips and files to another screen as an animated QR stream, and receiving them with the camera. No network is used."
+            checked={settings.opticEnabled}
+            onChange={(value) => patch({ opticEnabled: value })}
+          />
+        </SettingsGroup>
 
-function AdvancedSecret({ settings, patch }: { settings: AppSettings; patch: (next: Partial<AppSettings>) => void }) {
-  const [open, setOpen] = useState(settings.secretFormat);
-
-  return (
-    <section className="settings-group quiet">
-      <button className={`advanced-toggle${open ? " open" : ""}`} onClick={() => setOpen((value) => !value)} aria-expanded={open}>
-        <ChevronRight size={15} className="advanced-caret" />
-        <Lock size={14} />
-        Advanced
-      </button>
-      {open && (
-        <div className="settings-card">
+        <SettingsGroup title="Share format">
           <ToggleRow
             label="Share format"
-            description="Adds Share code to Paste as… A hidden Extract tab is unlocked with a key sequence."
+            description="Adds Share code, Share image and Save share image as… to Paste as…, and an Extract tab for turning them back into text."
             checked={settings.secretFormat}
             onChange={(value) => patch({ secretFormat: value })}
           />
-          {settings.secretFormat && (
-            <ToggleRow
-              label="Image option"
-              description="Also adds Share image and Save share image as… to Paste as…"
-              checked={settings.secretAsPhoto}
-              onChange={(value) => patch({ secretAsPhoto: value })}
-            />
-          )}
-                    <div className="setting-note">
+          <div className="setting-note">
             <strong>Not secure encryption.</strong> Every copy of ClipVault shares the same built-in key, so anyone with
             ClipVault, or who inspects it, can decode these clips. Don't rely on it to protect passwords or sensitive data.
           </div>
-        </div>
-      )}
+        </SettingsGroup>
+      </div>
     </section>
   );
 }

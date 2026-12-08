@@ -1679,29 +1679,6 @@ kbd {
   box-shadow: var(--shadow-card);
 }
 
-.advanced-toggle {
-  display: inline-flex;
-  align-items: center;
-  gap: 7px;
-  margin-bottom: 8px;
-  padding: 4px 2px;
-  color: var(--text-3);
-  font-size: 13px;
-  font-weight: 600;
-}
-
-.advanced-toggle:hover {
-  color: var(--text-2);
-}
-
-.advanced-caret {
-  transition: transform 0.15s ease;
-}
-
-.advanced-toggle.open .advanced-caret {
-  transform: rotate(90deg);
-}
-
 .setting-note {
   padding: 12px 18px;
   border-top: 1px solid var(--stroke);
@@ -1712,10 +1689,6 @@ kbd {
 
 .setting-note strong {
   color: var(--text-2);
-}
-
-.settings-group.quiet {
-  opacity: 0.85;
 }
 
 .extract-pad {
@@ -2468,4 +2441,157 @@ kbd {
     flex-wrap: wrap;
     justify-content: flex-end;
   }
+}
+
+/* Optic: QR stream send/receive */
+.optic-mode {
+  align-self: flex-start;
+  margin-bottom: 14px;
+}
+
+.optic-send,
+.optic-receive {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.optic-send.dragging .settings-card {
+  outline: 2px dashed var(--accent);
+  outline-offset: 2px;
+}
+
+.optic-file {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 10px 14px;
+  border: 1px solid var(--stroke);
+  border-radius: var(--radius-card);
+  background: var(--bg-card);
+}
+
+.optic-file.plain {
+  padding: 0;
+  border: 0;
+  background: none;
+}
+
+.optic-file > div {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.optic-file strong {
+  overflow: hidden;
+  color: var(--text);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.optic-file span,
+.optic-stats {
+  color: var(--text-3);
+  font-size: 12.5px;
+  font-variant-numeric: tabular-nums;
+}
+
+.optic-controls {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 14px 22px;
+  align-items: flex-end;
+}
+
+.optic-range,
+.optic-select {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  color: var(--text-3);
+  font-size: 12.5px;
+}
+
+.optic-range {
+  flex: 1;
+  min-width: 170px;
+}
+
+.optic-range span {
+  display: flex;
+  justify-content: space-between;
+}
+
+.optic-range output {
+  color: var(--text);
+  font-variant-numeric: tabular-nums;
+}
+
+.optic-range input {
+  width: 100%;
+  accent-color: var(--accent);
+}
+
+.optic-actions {
+  align-items: center;
+  flex-wrap: wrap;
+}
+
+.optic-notice {
+  margin: 0;
+  color: var(--warning);
+}
+
+/* The stage is always white with black modules, whatever the theme, so cameras read it reliably. */
+.optic-stage {
+  display: grid;
+  gap: 12px;
+  justify-content: center;
+  align-content: center;
+  min-height: 280px;
+  padding: 12px;
+  border-radius: var(--radius-card);
+  background: #fff;
+}
+
+.optic-stage:fullscreen {
+  border-radius: 0;
+}
+
+.optic-stage.tiles-2,
+.optic-stage.tiles-4 {
+  grid-template-columns: repeat(2, auto);
+}
+
+.optic-stage canvas {
+  display: block;
+  image-rendering: pixelated;
+}
+
+.optic-video {
+  width: 100%;
+  max-height: 52vh;
+  border-radius: var(--radius-card);
+  background: #000;
+  object-fit: contain;
+}
+
+.optic-progress {
+  height: 6px;
+  overflow: hidden;
+  border-radius: 3px;
+  background: var(--bg-subtle-hover);
+}
+
+.optic-progress > div {
+  height: 100%;
+  background: var(--accent);
+  transition: width 150ms linear;
+}
+
+.optic-text {
+  max-height: 280px;
+  overflow: auto;
 }

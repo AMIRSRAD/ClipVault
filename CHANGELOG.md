@@ -1,5 +1,14 @@
 # Changelog
 
+## 1.8.0 - 2026-12-08
+
+### Added
+- **Optic** (off by default; turn it on in Settings → Optic). A new Optic tab sends text or any file to another screen as an animated QR stream, and receives one with this PC's camera. No network, cable, or account is involved: the screen is the wire. A **Send with Optic** button on a clip opens it in Optic ready to send, text as `clip.txt` and images as PNG. Received text can be copied straight into your clipboard, and any received file can be saved with Save as…. Density, speed, tiles, error correction, calibration, and full screen are available on the sender.
+- Optic uses the open QRtransfer protocol by odcpw (fountain-coded frames with per-frame CRC32 and an end-to-end SHA-256 check), so it also works with the QRtransfer sender and its phone receiver.
+
+### Changed
+- The share format is no longer hidden. One **Share format** toggle in Settings turns on Share code, Share image, Save share image as…, and the Extract tab together. The hidden Advanced section, the separate Image option, and the unlock key sequence are gone.
+
 ## 1.7.2 - 2026-12-02
 
 ### Fixed

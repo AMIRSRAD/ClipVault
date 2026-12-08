@@ -49,7 +49,7 @@ It lives in the background (look for the small icon near the clock), uses very l
 You need **Windows 10 or 11 (64-bit)**. You do **not** need an administrator password.
 
 1. Open the **[latest release page](https://github.com/AMIRSRAD/ClipVault/releases/latest)**.
-2. Under **Assets**, click **`ClipVault_1.7.2_x64-setup.exe`** to download it.
+2. Under **Assets**, click **`ClipVault_1.8.0_x64-setup.exe`** to download it.
 3. Open the downloaded file.
    - Windows may show a blue box saying *"Windows protected your PC"*. That happens for any newer program that isn't from a big publisher. Click **More info**, then **Run anyway**.
 4. Click through the installer. Two questions are worth a look:
@@ -109,9 +109,13 @@ Click the checklist button above the list (or hold **Ctrl** / **Shift** while cl
 
 ### Share format (optional)
 
-ClipVault has an optional, quiet share format that is off until you turn it on in the Advanced settings. Once on, **Paste as…** gains **Share code**, which pastes a clip as a short code that any copy of ClipVault can turn back into the exact original text. A second option adds **Share image** and **Save share image as…**, which produce an ordinary-looking picture that carries the text inside it. Nothing is revealed automatically: a separate **Extract** tab, hidden until a secret key sequence is typed, reads the original text back from a pasted code, a pasted image, or an image file, only when you press **Extract**.
+ClipVault has an optional share format that is off until you turn on **Share format** in Settings. Once on, **Paste as…** gains **Share code**, which pastes a clip as a short code that any copy of ClipVault can turn back into the exact original text. It also adds **Share image** and **Save share image as…**, which produce an ordinary-looking picture that carries the text inside it. Nothing is revealed automatically: a separate **Extract** tab in the sidebar reads the original text back from a pasted code, a pasted image, or an image file, only when you press **Extract**.
 
 > **This is not secure encryption.** Every copy of ClipVault uses the same built-in key, so anyone who has ClipVault, or who inspects it, can decode these clips. It hides text from casual view for sharing; don't rely on it to protect passwords or anything sensitive. Send the image as a file or PNG, because JPEG compression and screenshots destroy the hidden data.
+
+### Optic: send to another screen (optional)
+
+Turn on **Optic** in Settings to get an **Optic** tab. **Send** turns text you type, a file you choose or drop, or a clip (the **Send with Optic** button on any clip) into an animated QR stream on your screen. **Receive** uses this PC's camera to read a stream from another screen. Nothing goes over the network. Missed frames only cost time, because the stream is fountain-coded and each file is checked with SHA-256 when it arrives. Received text can be copied in one click, and any received file can be saved with **Save as…**. Optic speaks the open [QRtransfer](https://github.com/odcpw/QRtransfer) protocol, so a phone can receive with QRtransfer's receiver page. The camera is only on while you're receiving on that page.
 
 ### Settings you actually understand
 
@@ -160,6 +164,7 @@ Choose how long to keep history, which apps to ignore, the shortcut, the theme, 
 - **It is encrypted.** Your history is stored in an encrypted file that is locked to your Windows account. Another person (or another Windows user on the same PC) can't read it.
 - **It skips sensitive things.** By default ClipVault does not save text that looks like a password, API key, access token, private key, or card number. It also respects password managers that mark what they copy as private, and you can tell it to ignore specific apps or window titles.
 - **You are in control.** Pause capture with one click (sidebar or tray icon), delete any item, or clear everything. History is automatically removed after 30 days (pinned items and notes are kept), and you can change that.
+- **Optic never uses the network.** It only shows QR codes on screen and, while you are receiving, reads the camera. The camera turns off when you leave the page or finish.
 - **The only internet use** is a small once-a-day check on GitHub to see whether a newer version exists. You can turn it off.
 
 ## Updates
@@ -255,7 +260,7 @@ Paste (`paste_item`, `paste_text`) remembers the foreground window before the po
 - Retention pruning removes expired, unpinned captures (and enforces the storage cap); notes and pinned items are exempt.
 - Bulk delete, pin and "clear history" run in single transactions; clearing also checkpoints the WAL and runs `VACUUM` so deleted clips don't linger in the file.
 - Backups export settings, notes and pinned clips as a `clipvault-dpapi-v1:` payload protected with DPAPI, so they restore only for the same Windows user.
-- The optional share format (`secret.rs`) is separate from the at-rest encryption above. It uses ChaCha20-Poly1305 with a key hard-coded into every build to turn text into a `CVLT1.…` code or to hide the bytes in the low bits of a generated PNG (LSB steganography). It is wired into **Paste as…** (`secret_make`, `secret_paste_photo`) and an on-demand Extract page, shown as a sidebar tab only after a secret key sequence (`secret_extract`). Because the key ships in the binary it is shareable obfuscation, not confidentiality, and the UI says so; it is never used for the database or backups.
+- The optional share format (`secret.rs`) is separate from the at-rest encryption above. It uses ChaCha20-Poly1305 with a key hard-coded into every build to turn text into a `CVLT1.…` code or to hide the bytes in the low bits of a generated PNG (LSB steganography). It is wired into **Paste as…** (`secret_make`, `secret_paste_photo`) and an on-demand Extract page, shown as a sidebar tab while the share format is on (`secret_extract`). Because the key ships in the binary it is shareable obfuscation, not confidentiality, and the UI says so; it is never used for the database or backups.
 
 ## Windows integration
 
@@ -399,6 +404,8 @@ Releases are signed and published as GitHub releases with a `latest.json` manife
 - End-to-end encrypted PC/Android sync, keeping Android clipboard limits in mind.
 
 ## Creator and license
+
+Optic includes [QRtransfer](https://github.com/odcpw/QRtransfer) by odcpw (MIT), qrcode-generator by Kazuhiko Arase (MIT), and jsQR by Cosmo Wolfe (Apache-2.0). Their licenses are in [`src/vendor/qrtransfer`](src/vendor/qrtransfer).
 
 - Creator: **Amirsalar Saberi rad** · [amirsrad.ir](https://amirsrad.ir)
 - License: **free to use** (personal or commercial), source available for review and personal builds; modified redistribution and resale need permission. Copyright © 2026 Amirsalar Saberi rad. See [`LICENSE`](LICENSE).

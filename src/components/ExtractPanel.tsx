@@ -3,7 +3,7 @@ import { useState } from "react";
 import { shareExtract } from "../api";
 import { saveBlobAs } from "../lib/saveFile";
 
-/** A full page, reachable only through a tab that exists after the unlock sequence is typed. */
+/** A full page for turning share codes and share images back into text. */
 export function ExtractPanel({ onToast }: { onToast: (message: string) => void }) {
   const [text, setText] = useState("");
   const [image, setImage] = useState<{ name: string; base64: string } | null>(null);

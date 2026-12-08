@@ -37,7 +37,7 @@ export type AppSettings = {
   launchOnStartup: boolean;
   autoUpdate: boolean;
   secretFormat: boolean;
-  secretAsPhoto: boolean;
+  opticEnabled: boolean;
 };
 
 export type UpdateInfo = {

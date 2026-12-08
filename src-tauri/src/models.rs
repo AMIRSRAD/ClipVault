@@ -88,7 +88,7 @@ pub struct AppSettings {
     #[serde(default)]
     pub secret_format: bool,
     #[serde(default)]
-    pub secret_as_photo: bool,
+    pub optic_enabled: bool,
 }
 
 impl Default for AppSettings {
@@ -108,7 +108,7 @@ impl Default for AppSettings {
             launch_on_startup: false,
             auto_update: true,
             secret_format: false,
-            secret_as_photo: false,
+            optic_enabled: false,
         }
     }
 }

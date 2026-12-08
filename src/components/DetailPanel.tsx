@@ -1,4 +1,4 @@
-import { Braces, ChevronDown, Clipboard, ClipboardPaste, Code2, Copy, ExternalLink, FileText, FolderOpen, Globe, Image, Mail, NotebookPen, Pin, PinOff, ScanText, Tag, Trash2, X } from "lucide-react";
+import { Braces, ChevronDown, Clipboard, ClipboardPaste, Code2, Copy, ExternalLink, FileText, FolderOpen, Globe, Image, Mail, NotebookPen, Pin, PinOff, ScanLine, ScanText, Tag, Trash2, X } from "lucide-react";
 import { useEffect, useState } from "react";
 import type { KeyboardEvent as ReactKeyboardEvent, ReactNode } from "react";
 import { openExternal, pasteText, runOcr, shareMake, sharePastePhoto, updateNote } from "../api";
@@ -23,7 +23,7 @@ import type { ClipboardItem, OcrResponse } from "../types";
 export function DetailPanel({
   item,
   secretFormat = false,
-  secretAsPhoto = false,
+  onSendWithOptic,
   onDelete,
   onPin,
   onPaste,
@@ -33,7 +33,7 @@ export function DetailPanel({
 }: {
   item: ClipboardItem | null;
   secretFormat?: boolean;
-  secretAsPhoto?: boolean;
+  onSendWithOptic?: (item: ClipboardItem) => void;
   onDelete: (item: ClipboardItem) => Promise<void>;
   onPin: (item: ClipboardItem) => Promise<void>;
   onPaste: (item: ClipboardItem) => Promise<void>;
@@ -129,12 +129,24 @@ export function DetailPanel({
             text={current.kind === "note" ? noteText : text}
             onPaste={() => onPaste(current)}
             shareCode={secretFormat}
-            shareImage={secretFormat && secretAsPhoto}
+            shareImage={secretFormat}
             onToast={onToast}
           />
           <button className="icon-button" onClick={() => text && copyText(text, "Copied to clipboard")} disabled={!text} title="Copy text" aria-label="Copy text">
             <Copy size={16} />
-          </button>          <button className="icon-button" onClick={() => onPin(current)} title={current.pinned ? "Unpin (P)" : "Pin (P)"} aria-label={current.pinned ? "Unpin" : "Pin"}>
+          </button>
+          {onSendWithOptic && (
+            <button
+              className="icon-button"
+              onClick={() => onSendWithOptic(current.kind === "note" ? { ...current, text: noteText } : current)}
+              disabled={current.kind === "image" ? !current.imageUrl : !text}
+              title="Send with Optic"
+              aria-label="Send with Optic"
+            >
+              <ScanLine size={16} />
+            </button>
+          )}
+          <button className="icon-button" onClick={() => onPin(current)} title={current.pinned ? "Unpin (P)" : "Pin (P)"} aria-label={current.pinned ? "Unpin" : "Pin"}>
             {current.pinned ? <PinOff size={16} /> : <Pin size={16} />}
           </button>
           <button className="icon-button danger" onClick={() => onDelete(current)} title="Delete (Del)" aria-label="Delete">
