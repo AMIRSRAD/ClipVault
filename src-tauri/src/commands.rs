@@ -252,12 +252,17 @@ pub struct SecretOutput {
 /// Encodes text into the share format, either as a text code or as an image. Nothing is
 /// placed on the clipboard; the caller decides what to do with the result (paste, save).
 #[tauri::command]
-pub fn secret_make(text: String, photo: bool) -> Result<SecretOutput, String> {
+pub fn secret_make(
+    text: String,
+    photo: bool,
+    look: Option<String>,
+) -> Result<SecretOutput, String> {
     if text.is_empty() {
         return Err("there is no text to encode".to_string());
     }
     if photo {
-        let png = secret::encode_photo(&text).map_err(|error| error.to_string())?;
+        let png = secret::encode_photo(&text, secret::Look::parse(look.as_deref()))
+            .map_err(|error| error.to_string())?;
         Ok(SecretOutput {
             text: None,
             png_base64: Some(base64::engine::general_purpose::STANDARD.encode(png)),
@@ -270,10 +275,34 @@ pub fn secret_make(text: String, photo: bool) -> Result<SecretOutput, String> {
     }
 }
 
+/// Hides a file inside a share picture.
+#[tauri::command]
+pub fn secret_make_file(
+    name: String,
+    mime: String,
+    data_base64: String,
+    look: Option<String>,
+) -> Result<SecretOutput, String> {
+    let bytes = base64::engine::general_purpose::STANDARD
+        .decode(data_base64.trim())
+        .map_err(|_| "that file couldn't be read".to_string())?;
+    let png = secret::encode_file_photo(&name, &mime, &bytes, secret::Look::parse(look.as_deref()))
+        .map_err(|error| error.to_string())?;
+    Ok(SecretOutput {
+        text: None,
+        png_base64: Some(base64::engine::general_purpose::STANDARD.encode(png)),
+    })
+}
+
 /// Encodes text as an image and pastes it into the last active app.
 #[tauri::command]
-pub fn secret_paste_photo(state: State<'_, AppState>, text: String) -> Result<(), String> {
-    let png = secret::encode_photo(&text).map_err(|error| error.to_string())?;
+pub fn secret_paste_photo(
+    state: State<'_, AppState>,
+    text: String,
+    look: Option<String>,
+) -> Result<(), String> {
+    let png = secret::encode_photo(&text, secret::Look::parse(look.as_deref()))
+        .map_err(|error| error.to_string())?;
     let paste_target = state
         .paste_target
         .lock()
@@ -284,25 +313,49 @@ pub fn secret_paste_photo(state: State<'_, AppState>, text: String) -> Result<()
     clipboard::paste_image_png(&png, paste_target).map_err(|error| error.to_string())
 }
 
-/// Reads the original text back out of a share-format code or image. Only runs when the
-/// user asks. Returns `None` when the input holds nothing ClipVault can read.
+/// What Extract found: text, or a file to save.
+#[derive(Debug, serde::Serialize, PartialEq)]
+#[serde(tag = "kind", rename_all = "camelCase")]
+pub enum Extracted {
+    Text {
+        text: String,
+    },
+    #[serde(rename_all = "camelCase")]
+    File {
+        name: String,
+        mime: String,
+        data_base64: String,
+    },
+}
+
+/// Reads the original text or file back out of a share-format code or image. Only runs
+/// when the user asks. Returns `None` when the input holds nothing ClipVault can read.
 #[tauri::command]
 pub fn secret_extract(
     text: Option<String>,
     image_base64: Option<String>,
-) -> Result<Option<String>, String> {
+) -> Result<Option<Extracted>, String> {
     if let Some(text) = text
         .as_deref()
         .filter(|value| secret::is_secret_text(value))
     {
-        return Ok(secret::decode_text(text).ok());
+        return Ok(secret::decode_text(text)
+            .ok()
+            .map(|text| Extracted::Text { text }));
     }
 
     if let Some(encoded) = image_base64.as_deref().filter(|value| !value.is_empty()) {
         let png = base64::engine::general_purpose::STANDARD
             .decode(encoded.trim())
             .map_err(|_| "that image couldn't be read".to_string())?;
-        return Ok(secret::decode_photo(&png).ok());
+        return Ok(secret::decode_any(&png).ok().map(|found| match found {
+            secret::Revealed::Text(text) => Extracted::Text { text },
+            secret::Revealed::File { name, mime, bytes } => Extracted::File {
+                name,
+                mime,
+                data_base64: base64::engine::general_purpose::STANDARD.encode(bytes),
+            },
+        }));
     }
 
     Ok(None)
@@ -477,18 +530,64 @@ mod tests {
 
     #[test]
     fn share_code_round_trips_through_the_commands() {
-        let made = secret_make("hello\nworld".to_string(), false).expect("make");
+        let made = secret_make("hello\nworld".to_string(), false, None).expect("make");
         let code = made.text.expect("code text");
         let found = secret_extract(Some(code), None).expect("extract");
-        assert_eq!(found.as_deref(), Some("hello\nworld"));
+        assert_eq!(
+            found,
+            Some(Extracted::Text {
+                text: "hello\nworld".into()
+            })
+        );
     }
 
     #[test]
     fn share_image_round_trips_through_the_commands() {
-        let made = secret_make("a longer line of text".to_string(), true).expect("make");
-        let png = made.png_base64.expect("png");
-        let found = secret_extract(None, Some(png)).expect("extract");
-        assert_eq!(found.as_deref(), Some("a longer line of text"));
+        for look in ["gradient", "icon", "any"] {
+            let made = secret_make("a longer line of text".to_string(), true, Some(look.into()))
+                .expect("make");
+            let png = made.png_base64.expect("png");
+            let found = secret_extract(None, Some(png)).expect("extract");
+            assert_eq!(
+                found,
+                Some(Extracted::Text {
+                    text: "a longer line of text".into()
+                })
+            );
+        }
+    }
+
+    #[test]
+    fn share_file_round_trips_through_the_commands() {
+        let data =
+            base64::engine::general_purpose::STANDARD.encode(b"%PDF-1.7 fake bytes \x00\x01");
+        let made = secret_make_file("a.pdf".into(), "application/pdf".into(), data.clone(), None)
+            .expect("make");
+        let found = secret_extract(None, made.png_base64).expect("extract");
+        assert_eq!(
+            found,
+            Some(Extracted::File {
+                name: "a.pdf".into(),
+                mime: "application/pdf".into(),
+                data_base64: data
+            })
+        );
+    }
+
+    #[test]
+    fn extract_results_use_the_shape_the_frontend_reads() {
+        let text = serde_json::to_value(Extracted::Text { text: "hi".into() }).unwrap();
+        assert_eq!(text, serde_json::json!({ "kind": "text", "text": "hi" }));
+        let file = serde_json::to_value(Extracted::File {
+            name: "a.bin".into(),
+            mime: "x/y".into(),
+            data_base64: "AA==".into(),
+        })
+        .unwrap();
+        assert_eq!(
+            file,
+            serde_json::json!({ "kind": "file", "name": "a.bin", "mime": "x/y", "dataBase64": "AA==" })
+        );
     }
 
     #[test]
@@ -498,6 +597,6 @@ mod tests {
             None
         );
         assert_eq!(secret_extract(None, None).unwrap(), None);
-        assert!(secret_make(String::new(), false).is_err());
+        assert!(secret_make(String::new(), false, None).is_err());
     }
 }

@@ -18,11 +18,12 @@ import {
   transformText,
   urlDomain
 } from "../lib/clip";
-import type { ClipboardItem, OcrResponse } from "../types";
+import type { ClipboardItem, OcrResponse, ShareLook } from "../types";
 
 export function DetailPanel({
   item,
   secretFormat = false,
+  shareLook = "any",
   onSendWithOptic,
   onDelete,
   onPin,
@@ -33,6 +34,7 @@ export function DetailPanel({
 }: {
   item: ClipboardItem | null;
   secretFormat?: boolean;
+  shareLook?: ShareLook;
   onSendWithOptic?: (item: ClipboardItem) => void;
   onDelete: (item: ClipboardItem) => Promise<void>;
   onPin: (item: ClipboardItem) => Promise<void>;
@@ -130,6 +132,7 @@ export function DetailPanel({
             onPaste={() => onPaste(current)}
             shareCode={secretFormat}
             shareImage={secretFormat}
+            shareLook={shareLook}
             onToast={onToast}
           />
           <button className="icon-button" onClick={() => text && copyText(text, "Copied to clipboard")} disabled={!text} title="Copy text" aria-label="Copy text">
@@ -294,6 +297,7 @@ function PasteSplit({
   onPaste,
   shareCode,
   shareImage,
+  shareLook,
   onToast
 }: {
   item: ClipboardItem;
@@ -301,6 +305,7 @@ function PasteSplit({
   onPaste: () => void;
   shareCode: boolean;
   shareImage: boolean;
+  shareLook: ShareLook;
   onToast: (message: string) => void;
 }) {
   const [open, setOpen] = useState(false);
@@ -345,10 +350,10 @@ function PasteSplit({
       const result = await shareMake(text, false);
       if (result.text) await pasteText(result.text);
     });
-  const pasteImage = () => run(() => sharePastePhoto(text));
+  const pasteImage = () => run(() => sharePastePhoto(text, shareLook));
   const saveImage = () =>
     run(async () => {
-      const result = await shareMake(text, true);
+      const result = await shareMake(text, true, shareLook);
       if (!result.pngBase64) throw "Couldn't make the image";
       const stamp = new Date().toISOString().slice(0, 10);
       const saved = await saveBlobAs(base64ToBlob(result.pngBase64, "image/png"), `image-${stamp}.png`, "PNG image", ".png");

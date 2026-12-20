@@ -6,7 +6,7 @@ import clipvaultIcon from "../assets/clipvault-icon.png";
 import { checkForUpdate, exportBackup, getSettings, importBackup, installUpdate, openExternal, updateSettings } from "../api";
 import { getTheme, setTheme } from "../lib/theme";
 import type { ThemeChoice } from "../lib/theme";
-import type { AppSettings, UpdateInfo } from "../types";
+import type { AppSettings, ShareLook, UpdateInfo } from "../types";
 
 export function SettingsPanel({
   settings,
@@ -156,10 +156,15 @@ export function SettingsPanel({
         <SettingsGroup title="Share format">
           <ToggleRow
             label="Share format"
-            description="Adds Share code, Share image and Save share image as… to Paste as…, and an Extract tab for turning them back into text."
+            description="Adds Share code, Share image and Save share image as… to Paste as…, an Encrypt tab for turning text or files into a picture, and an Extract tab for turning them back."
             checked={settings.secretFormat}
             onChange={(value) => patch({ secretFormat: value })}
           />
+          {settings.secretFormat && (
+            <SettingRow label="Picture style" description="Every picture is generated fresh, so no two look the same.">
+              <LookPicker value={settings.shareImageLook} onChange={(value) => patch({ shareImageLook: value })} />
+            </SettingRow>
+          )}
           <div className="setting-note">
             <strong>Not secure encryption.</strong> Every copy of ClipVault shares the same built-in key, so anyone with
             ClipVault, or who inspects it, can decode these clips. Don't rely on it to protect passwords or sensitive data.
@@ -167,6 +172,24 @@ export function SettingsPanel({
         </SettingsGroup>
       </div>
     </section>
+  );
+}
+
+export const lookOptions: Array<{ key: ShareLook; label: string }> = [
+  { key: "gradient", label: "Gradient" },
+  { key: "icon", label: "Icon" },
+  { key: "any", label: "Mix" }
+];
+
+export function LookPicker({ value, onChange }: { value: ShareLook; onChange: (value: ShareLook) => void }) {
+  return (
+    <div className="segmented" role="radiogroup" aria-label="Picture style">
+      {lookOptions.map((option) => (
+        <button key={option.key} role="radio" aria-checked={value === option.key} className={value === option.key ? "on" : ""} onClick={() => onChange(option.key)}>
+          {option.label}
+        </button>
+      ))}
+    </div>
   );
 }
 

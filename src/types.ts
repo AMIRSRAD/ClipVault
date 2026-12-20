@@ -22,6 +22,9 @@ export type ClipboardFilters = {
   tag?: string | null;
 };
 
+/** How share pictures look: a gradient, an app-style icon, or either at random. */
+export type ShareLook = "gradient" | "icon" | "any";
+
 export type AppSettings = {
   retentionDays: number;
   maxStorageMb: number;
@@ -38,6 +41,7 @@ export type AppSettings = {
   autoUpdate: boolean;
   secretFormat: boolean;
   opticEnabled: boolean;
+  shareImageLook: ShareLook;
 };
 
 export type UpdateInfo = {

@@ -1,5 +1,15 @@
 # Changelog
 
+## 1.9.0 - 2026-12-20
+
+### Added
+- **Encrypt tab** (shown with Share format on). Turn text or any file up to 8 MB into a share picture, and text into a share code too. Save the picture with Save as…, copy it, or press **New look** for a different picture with the same content.
+- **Extract opens files.** A picture holding a file shows its name, size, and type, with **Save file as…**.
+- **Every share picture looks different.** Each one is generated fresh as a soft gradient (linear, radial, glowing blobs, or waves, in a random harmonious palette) or a square app-style icon (a gradient tile with a white symbol) usable as an app or profile icon. Pick Gradient, Icon, or Mix in Settings → Share format → Picture style; the Encrypt tab has its own picker.
+
+### Compatibility
+- Text pictures are hidden exactly as before, so ClipVault 1.5.0 – 1.8.0 still extract text from the new pictures, whatever they look like, and pictures from those versions still open. File pictures use a separate marker that 1.5.0 – 1.8.0 report as holding nothing (rather than showing garbage); opening them needs this version or later.
+
 ## 1.8.0 - 2026-12-08
 
 ### Added

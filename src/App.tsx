@@ -24,6 +24,7 @@ import { ClipList, FilterChips, NewNoteButton } from "./components/ClipList";
 import type { NoteTemplate, Selection } from "./components/ClipList";
 import { ConfirmDialog } from "./components/ConfirmDialog";
 import { DetailPanel } from "./components/DetailPanel";
+import { EncryptPanel } from "./components/EncryptPanel";
 import { ExtractPanel } from "./components/ExtractPanel";
 import { OpticPanel } from "./components/OpticPanel";
 import { dataUrlPayload, textPayload } from "./lib/optic";
@@ -45,7 +46,7 @@ const noteTemplates: NoteTemplate[] = [
 
 const noteCollections = ["work", "code", "emails", "prompts", "personal"];
 
-const viewMeta: Record<Exclude<ViewKey, "settings" | "info" | "extract" | "optic">, { title: string; empty: { title: string; body: string } }> = {
+const viewMeta: Record<Exclude<ViewKey, "settings" | "info" | "encrypt" | "extract" | "optic">, { title: string; empty: { title: string; body: string } }> = {
   all: { title: "All clips", empty: { title: "Your clipboard history is empty", body: "Copy some text or an image and it will appear here." } },
   pinned: { title: "Pinned", empty: { title: "No pinned clips", body: "Pin clips you reuse so they never expire." } },
   text: { title: "Text", empty: { title: "No text clips", body: "Copied text will show up here." } },
@@ -252,7 +253,7 @@ function MainShell() {
   // The Extract tab, Share code and Share image all follow the one Share format setting.
   const shareEnabled = settings?.secretFormat ?? false;
   useEffect(() => {
-    if (!shareEnabled && view === "extract") navigate("all");
+    if (!shareEnabled && (view === "extract" || view === "encrypt")) navigate("all");
   }, [shareEnabled, view]);
 
   const opticEnabled = settings?.opticEnabled ?? false;
@@ -441,7 +442,7 @@ function MainShell() {
     window.setTimeout(() => document.querySelector<HTMLTextAreaElement>(".note-editor")?.focus(), 60);
   }
 
-  const listTitle = view === "settings" || view === "info" || view === "extract" || view === "optic" ? "" : viewMeta[view].title;
+  const listTitle = view === "settings" || view === "info" || view === "encrypt" || view === "extract" || view === "optic" ? "" : viewMeta[view].title;
   const filterBar = useMemo(() => {
     if (view === "notes") return <FilterChips options={noteCollections} value={noteCollection} onChange={setNoteCollection} allLabel="All notes" />;
     if (view === "tags") return allTags.length ? <FilterChips options={allTags} value={selectedTag} onChange={setSelectedTag} allLabel="Any tag" /> : null;
@@ -478,6 +479,8 @@ function MainShell() {
         )}
         {view === "optic" ? (
           <OpticPanel initialPayload={opticPayload} onPayloadTaken={takeOpticPayload} onToast={showToast} />
+        ) : view === "encrypt" ? (
+          <EncryptPanel defaultLook={settings?.shareImageLook ?? "any"} onToast={showToast} />
         ) : view === "extract" ? (
           <ExtractPanel onToast={showToast} />
         ) : view === "settings" ? (
@@ -521,6 +524,7 @@ function MainShell() {
               <DetailPanel
                 item={selected}
                 secretFormat={settings?.secretFormat ?? false}
+                shareLook={settings?.shareImageLook ?? "any"}
                 onSendWithOptic={opticEnabled ? sendWithOptic : undefined}
                 onDelete={handleDelete}
                 onPin={handlePin}

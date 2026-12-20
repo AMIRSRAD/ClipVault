@@ -88,6 +88,7 @@ pub fn run() {
             commands::resume_capture,
             commands::capture_paused,
             commands::secret_make,
+            commands::secret_make_file,
             commands::secret_paste_photo,
             commands::secret_extract,
             commands::export_backup,

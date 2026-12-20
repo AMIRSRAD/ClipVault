@@ -1,13 +1,15 @@
 import { Copy, Save } from "lucide-react";
 import { useState } from "react";
 import { shareExtract } from "../api";
-import { saveBlobAs } from "../lib/saveFile";
+import type { ShareExtracted } from "../api";
+import { humanSize } from "../lib/optic";
+import { base64ToBlob, saveBlobAs } from "../lib/saveFile";
 
-/** A full page for turning share codes and share images back into text. */
+/** A full page for turning share codes and share pictures back into text or files. */
 export function ExtractPanel({ onToast }: { onToast: (message: string) => void }) {
   const [text, setText] = useState("");
   const [image, setImage] = useState<{ name: string; base64: string } | null>(null);
-  const [result, setResult] = useState<string | null>(null);
+  const [result, setResult] = useState<ShareExtracted | null>(null);
   const [empty, setEmpty] = useState(false);
   const [busy, setBusy] = useState(false);
 
@@ -48,7 +50,7 @@ export function ExtractPanel({ onToast }: { onToast: (message: string) => void }
       <div className="page-inner">
         <header className="page-header">
           <h1>Extract</h1>
-          <p>Paste a code or an image (Ctrl+V), or choose an image file, then press Extract.</p>
+          <p>Paste a code or a picture (Ctrl+V), or choose a picture file, then press Extract. Pictures can hold text or a file.</p>
         </header>
 
         <div className="settings-card">
@@ -95,14 +97,14 @@ export function ExtractPanel({ onToast }: { onToast: (message: string) => void }
               )}
             </div>
             {empty && <span className="setting-description">Nothing found. JPEG copies and screenshots lose the data, so use the original PNG.</span>}
-            {result !== null && (
+            {result?.kind === "text" && (
               <div className="ocr-block extract-result">
-                <pre className="extract-text">{result}</pre>
+                <pre className="extract-text">{result.text}</pre>
                 <div className="row-actions">
                   <button
                     className="button subtle small"
                     onClick={async () => {
-                      await navigator.clipboard?.writeText(result);
+                      await navigator.clipboard?.writeText(result.text);
                       onToast("Copied");
                     }}
                   >
@@ -112,12 +114,37 @@ export function ExtractPanel({ onToast }: { onToast: (message: string) => void }
                   <button
                     className="button subtle small"
                     onClick={async () => {
-                      const saved = await saveBlobAs(new Blob([result], { type: "text/plain" }), "extracted.txt", "Text file", ".txt");
+                      const saved = await saveBlobAs(new Blob([result.text], { type: "text/plain" }), "extracted.txt", "Text file", ".txt");
                       if (saved) onToast("Saved");
                     }}
                   >
                     <Save size={13} />
                     Save as…
+                  </button>
+                </div>
+              </div>
+            )}
+            {result?.kind === "file" && (
+              <div className="ocr-block extract-result">
+                <div className="optic-file plain">
+                  <div>
+                    <strong>{result.name}</strong>
+                    <span>
+                      {humanSize(Math.floor((result.dataBase64.length * 3) / 4))} · {result.mime}
+                    </span>
+                  </div>
+                </div>
+                <div className="row-actions">
+                  <button
+                    className="button accent small"
+                    onClick={async () => {
+                      const dot = result.name.lastIndexOf(".");
+                      const saved = await saveBlobAs(base64ToBlob(result.dataBase64, result.mime), result.name, "File", dot > 0 ? result.name.slice(dot) : ".bin");
+                      if (saved) onToast("Saved");
+                    }}
+                  >
+                    <Save size={13} />
+                    Save file as…
                   </button>
                 </div>
               </div>

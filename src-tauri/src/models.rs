@@ -89,6 +89,8 @@ pub struct AppSettings {
     pub secret_format: bool,
     #[serde(default)]
     pub optic_enabled: bool,
+    #[serde(default = "default_look")]
+    pub share_image_look: String,
 }
 
 impl Default for AppSettings {
@@ -109,8 +111,13 @@ impl Default for AppSettings {
             auto_update: true,
             secret_format: false,
             optic_enabled: false,
+            share_image_look: default_look(),
         }
     }
+}
+
+fn default_look() -> String {
+    "any".to_string()
 }
 
 fn default_true() -> bool {

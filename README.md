@@ -49,7 +49,7 @@ It lives in the background (look for the small icon near the clock), uses very l
 You need **Windows 10 or 11 (64-bit)**. You do **not** need an administrator password.
 
 1. Open the **[latest release page](https://github.com/AMIRSRAD/ClipVault/releases/latest)**.
-2. Under **Assets**, click **`ClipVault_1.8.0_x64-setup.exe`** to download it.
+2. Under **Assets**, click **`ClipVault_1.9.0_x64-setup.exe`** to download it.
 3. Open the downloaded file.
    - Windows may show a blue box saying *"Windows protected your PC"*. That happens for any newer program that isn't from a big publisher. Click **More info**, then **Run anyway**.
 4. Click through the installer. Two questions are worth a look:
@@ -109,7 +109,7 @@ Click the checklist button above the list (or hold **Ctrl** / **Shift** while cl
 
 ### Share format (optional)
 
-ClipVault has an optional share format that is off until you turn on **Share format** in Settings. Once on, **Paste as…** gains **Share code**, which pastes a clip as a short code that any copy of ClipVault can turn back into the exact original text. It also adds **Share image** and **Save share image as…**, which produce an ordinary-looking picture that carries the text inside it. Nothing is revealed automatically: a separate **Extract** tab in the sidebar reads the original text back from a pasted code, a pasted image, or an image file, only when you press **Extract**.
+ClipVault has an optional share format that is off until you turn on **Share format** in Settings. Once on, **Paste as…** gains **Share code**, which pastes a clip as a short code that any copy of ClipVault can turn back into the exact original text. It also adds **Share image** and **Save share image as…**, which produce an ordinary-looking picture that carries the text inside it, and an **Encrypt** tab that turns text or a whole file (up to 8 MB) into such a picture. Every picture is generated fresh, either as a soft gradient or as a square app-style icon you can actually use as an icon (choose Gradient, Icon, or Mix under **Picture style**), so no two look the same. Nothing is revealed automatically: a separate **Extract** tab in the sidebar reads the original text or file back from a pasted code, a pasted image, or an image file, only when you press **Extract**. Text pictures stay readable by older ClipVault versions (1.5.0 and later); file pictures need the version that made them or newer.
 
 > **This is not secure encryption.** Every copy of ClipVault uses the same built-in key, so anyone who has ClipVault, or who inspects it, can decode these clips. It hides text from casual view for sharing; don't rely on it to protect passwords or anything sensitive. Send the image as a file or PNG, because JPEG compression and screenshots destroy the hidden data.
 

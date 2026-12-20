@@ -110,7 +110,8 @@ export const demoSettings: AppSettings = {
   launchOnStartup: false,
   autoUpdate: true,
   secretFormat: false,
-  opticEnabled: false
+  opticEnabled: false,
+  shareImageLook: "any"
 };
 
 export function mockSearch(query: string, filters: ClipboardFilters, limit: number, offset: number): SearchResponse {

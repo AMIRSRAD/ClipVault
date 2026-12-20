@@ -1,5 +1,5 @@
 import { invoke } from "@tauri-apps/api/core";
-import type { AppSettings, ClipboardFilters, ClipboardItem, OcrResponse, SearchResponse, UpdateCheck, UpdateInfo } from "./types";
+import type { AppSettings, ClipboardFilters, ClipboardItem, OcrResponse, SearchResponse, ShareLook, UpdateCheck, UpdateInfo } from "./types";
 import { demoItems, demoSettings, mockOcr, mockSearch } from "./mockData";
 
 const isTauri = () => typeof window !== "undefined" && "__TAURI_INTERNALS__" in window;
@@ -134,21 +134,33 @@ export async function capturePaused(): Promise<boolean> {
 
 export type ShareOutput = { text: string | null; pngBase64: string | null };
 
+/** What Extract found in a code or picture: text, or a file to save. */
+export type ShareExtracted = { kind: "text"; text: string } | { kind: "file"; name: string; mime: string; dataBase64: string };
+
+// A 1x1 PNG so the browser preview has something to show.
+const DEMO_PNG = "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==";
+
 /** Encodes text in the share format as a text code or an image, without touching the clipboard. */
-export async function shareMake(text: string, photo: boolean): Promise<ShareOutput> {
-  if (!isTauri()) return photo ? { text: null, pngBase64: "" } : { text: "CVLT1.demo", pngBase64: null };
-  return invoke<ShareOutput>("secret_make", { text, photo });
+export async function shareMake(text: string, photo: boolean, look?: ShareLook): Promise<ShareOutput> {
+  if (!isTauri()) return photo ? { text: null, pngBase64: DEMO_PNG } : { text: "CVLT1.demo", pngBase64: null };
+  return invoke<ShareOutput>("secret_make", { text, photo, look: look ?? null });
 }
 
-export async function sharePastePhoto(text: string): Promise<void> {
+/** Hides a file in a share picture (files up to 8 MB). */
+export async function shareMakeFile(name: string, mime: string, dataBase64: string, look?: ShareLook): Promise<ShareOutput> {
+  if (!isTauri()) return { text: null, pngBase64: DEMO_PNG };
+  return invoke<ShareOutput>("secret_make_file", { name, mime, dataBase64, look: look ?? null });
+}
+
+export async function sharePastePhoto(text: string, look?: ShareLook): Promise<void> {
   if (!isTauri()) return;
-  await invoke("secret_paste_photo", { text });
+  await invoke("secret_paste_photo", { text, look: look ?? null });
 }
 
-/** Reads the original text out of a share code or image. Returns null when nothing is found. */
-export async function shareExtract(input: { text?: string; imageBase64?: string }): Promise<string | null> {
+/** Reads the original text or file out of a share code or image. Returns null when nothing is found. */
+export async function shareExtract(input: { text?: string; imageBase64?: string }): Promise<ShareExtracted | null> {
   if (!isTauri()) return null;
-  return invoke<string | null>("secret_extract", { text: input.text ?? null, imageBase64: input.imageBase64 ?? null });
+  return invoke<ShareExtracted | null>("secret_extract", { text: input.text ?? null, imageBase64: input.imageBase64 ?? null });
 }
 
 export async function exportBackup(): Promise<string> {

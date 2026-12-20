@@ -1,8 +1,8 @@
-import { Clipboard, FileSearch, ScanLine, FileText, Image, Info, Keyboard, NotebookPen, Pause, Pin, Play, Settings, Tags, X } from "lucide-react";
+import { Clipboard, FileLock2, FileSearch, ScanLine, FileText, Image, Info, Keyboard, NotebookPen, Pause, Pin, Play, Settings, Tags, X } from "lucide-react";
 import clipvaultIcon from "../assets/clipvault-icon.png";
 import type { UpdateInfo } from "../types";
 
-export type ViewKey = "all" | "pinned" | "text" | "images" | "notes" | "tags" | "extract" | "optic" | "settings" | "info";
+export type ViewKey = "all" | "pinned" | "text" | "images" | "notes" | "tags" | "encrypt" | "extract" | "optic" | "settings" | "info";
 
 type NavEntry = { key: ViewKey; label: string; icon: typeof Clipboard };
 
@@ -76,6 +76,7 @@ export function Sidebar({
           <div className="nav-section" key={section.title}>
             {section.title && <div className="nav-heading">{section.title}</div>}
             {section.entries.map(renderEntry)}
+            {section.title === "Library" && extractVisible && renderEntry({ key: "encrypt", label: "Encrypt", icon: FileLock2 })}
             {section.title === "Library" && extractVisible && renderEntry({ key: "extract", label: "Extract", icon: FileSearch })}
             {section.title === "Library" && opticVisible && renderEntry({ key: "optic", label: "Optic", icon: ScanLine })}
           </div>
